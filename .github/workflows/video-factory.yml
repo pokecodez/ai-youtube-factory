@@ -799,15 +799,29 @@ jobs:
           ).strip()
           visual_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", visual_text)
           try:
-              visual_scenes = json.loads(visual_text).get("scenes", [])
-          except json.JSONDecodeError:
+              parsed_visuals = json.loads(visual_text)
+              if isinstance(parsed_visuals, dict):
+                  visual_scenes = parsed_visuals.get("scenes", [])
+              elif isinstance(parsed_visuals, list):
+                  # Gemini may return the scene array directly rather than wrapping it.
+                  visual_scenes = parsed_visuals
+              else:
+                  visual_scenes = []
+          except (json.JSONDecodeError, TypeError):
               visual_scenes = []
-          
-          scene_by_index = {
-              int(item.get("index", 0)): item
-              for item in visual_scenes
-              if str(item.get("index", "")).isdigit()
-          }
+
+          if not isinstance(visual_scenes, list):
+              visual_scenes = []
+
+          scene_by_index = {}
+          for item in visual_scenes:
+              if not isinstance(item, dict):
+                  continue
+              raw_index = item.get("index")
+              if isinstance(raw_index, (int, float)) and int(raw_index) > 0:
+                  scene_by_index[int(raw_index)] = item
+              elif isinstance(raw_index, str) and raw_index.isdigit() and int(raw_index) > 0:
+                  scene_by_index[int(raw_index)] = item
           
           def clean_text(value):
               value = re.sub(r"<[^>]*>", "", str(value or ""))
