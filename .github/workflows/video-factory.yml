@@ -1135,13 +1135,13 @@ jobs:
                   for attempt in range(2):
                       try:
                           response = requests.post(
-                              f"https://generativelanguage.googleapis.com/v1/models/{model}:generateContent",
+                              f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                               headers={"x-goog-api-key": key, "Content-Type": "application/json"},
                               json={
                                   "contents": [{"parts": [{"text": prompt}]}],
                                   "generationConfig": {
-                                      "responseModalities": ["IMAGE"],
-                                      "responseFormat": {"image": {"aspectRatio": "16:9"}},
+                                      "responseModalities": ["TEXT", "IMAGE"],
+                                      "imageConfig": {"aspectRatio": "16:9"},
                                   },
                               },
                               timeout=(20, 150),
